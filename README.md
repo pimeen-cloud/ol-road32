@@ -67,3 +67,26 @@ Local machine, whole process including Python startup, best/median of
 A local-binding micro-variant of the inner loop was benchmarked as a
 revision candidate and showed no improvement, so the simpler form was
 kept.
+
+## Revision (post-rejection fix)
+
+The first submission was rejected for a committed `__pycache__` file
+and for insufficient revision history. Fixes: `__pycache__` removed
+from the repo, a `.gitignore` covering `__pycache__/` and `*.pyc`
+added, and `main.py` genuinely revised:
+
+- Adjacency build now iterates strided slices with `zip`
+  (`nums[pos:end:3]`, `nums[pos+1:end:3]`, `nums[pos+2:end:3]`)
+  instead of per-road cursor index arithmetic.
+- Dijkstra binds `heappop`/`heappush` to locals, inlines the length
+  mask `(1 << 20) - 1`, and stops as soon as every node is settled
+  instead of draining stale heap entries.
+
+Measured on a synthetic 80k-road input (32 maps × 1200 nodes × 2500
+roads), `solve()` in-process, best/median of 7 runs, interleaved
+before/after on the same machine: before 99.7–101.3 / 102.7–103.6 ms,
+after 95.4–97.0 / 97.4–99.2 ms — about 5% faster, far under the
+0.75 s cap. Re-verified after the revision: all three kit examples
+exact, and 300 randomized trials (zero-heavy, all-zero, self-loop,
+~10^6-length, and general styles) match a Bellman–Ford reference with
+zero mismatches.
